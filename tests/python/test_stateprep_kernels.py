@@ -23,6 +23,7 @@ import pytest
 
 import cudaq
 import cudaq_algorithms as algorithms
+from cudaq_algorithms.stateprep._kernels import _ordered_double_excitation
 
 from dense_references import dense_matrix
 
@@ -383,3 +384,32 @@ def test_double_excitation_overlapping_orderings_match_dense_generator(
     reference = expm(-0.5j * theta * generator) @ initial
 
     _assert_close(actual, reference)
+
+
+@cudaq.kernel
+def _ordered_double_entry(theta: float, p_occ: int, q_occ: int, r_virt: int,
+                          s_virt: int):
+    qubits = cudaq.qvector(4)
+    h(qubits[0])
+    x(qubits[1])
+    _ordered_double_excitation(qubits, theta, p_occ, q_occ, r_virt, s_virt)
+
+
+@pytest.mark.parametrize(
+    "indices,sign",
+    [
+        pytest.param((1, 0, 3, 2), 1, id="both-pairs-reversed"),
+        pytest.param((0, 1, 3, 2), -1, id="virtual-pair-reversed"),
+        pytest.param((1, 0, 2, 3), -1, id="occupied-pair-reversed"),
+    ],
+)
+def test_ordered_double_excitation_pair_swap_sign(indices, sign):
+    # A single swap flips the excitation amplitude; two swaps preserve it.
+    # The untouched |0010> amplitude anchors the relative phase.
+    theta = 0.4
+    reference = np.zeros(16)
+    reference[0b0010] = 1.0
+    reference[0b0011] = np.cos(theta / 2)
+    reference[0b1100] = sign * np.sin(theta / 2)
+    _assert_close(_state(_ordered_double_entry, theta, *indices),
+                  reference / np.sqrt(2.0))

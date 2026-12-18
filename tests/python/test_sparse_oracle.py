@@ -510,18 +510,25 @@ def test_controlled_apply_control_conventions():
 
 
 @pytest.mark.parametrize(
-    "offsets,values",
+    "offsets,values,value_bits",
     [
-        ([0], [0.6]),
-        ([1, -1, 2, -2], [0.6, 0.6, -0.4, -0.4]),
+        ([0], [0.6], 6),
+        # Two reverse slots require a controlled flip of the only slot qubit.
+        ([1, -1], [0.6, 0.6], 2),
+        ([1, -1, 2, -2], [0.6, 0.6, -0.4, -0.4], 6),
     ],
-    ids=["single-slot", "multiple-flip-patterns"],
+    ids=["single-slot", "one-reverse-pair", "multiple-flip-patterns"],
 )
-def test_controlled_apply_slot_flip_pattern_dispatch(offsets, values):
-    oracles = banded_oracles(offsets, values, num_system=2, value_bits=6)
+def test_controlled_apply_slot_flip_pattern_dispatch(offsets, values,
+                                                     value_bits):
+    oracles = banded_oracles(offsets,
+                             values,
+                             num_system=2,
+                             value_bits=value_bits)
     encoding = SparseOracleEncoding(oracles, num_system=2)
     ket = random_ket(4, seed=37)
-    quantized = banded_quantized_dense(offsets, values, 2, 6, encoding.h)
+    quantized = banded_quantized_dense(offsets, values, 2, value_bits,
+                                       encoding.h)
 
     # Control |0>: exact identity on the full register (work scratch clean).
     at_zero = np.asarray(

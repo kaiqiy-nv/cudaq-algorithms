@@ -233,3 +233,12 @@ def test_from_fcidump_additional_parser_paths():
     assert one_body[0, 0] == pytest.approx(2.0)
     np.testing.assert_array_equal(eri, np.zeros((1, 1, 1, 1)))
     assert core_energy == pytest.approx(0.25)
+
+
+def test_from_fcidump_accepts_leading_blank_line():
+    # Skip pre-header whitespace without dropping any integrals or core energy.
+    contents = " \t\n" + H2_STO3G_FCIDUMP
+    one_body, eri, core_energy = chemistry.from_fcidump(contents)
+    np.testing.assert_array_equal(one_body, H1)
+    np.testing.assert_array_equal(eri, ERI)
+    assert core_energy == E_NUCLEAR
